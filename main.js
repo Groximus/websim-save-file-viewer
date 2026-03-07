@@ -43,13 +43,14 @@ tabs.addEventListener("click", (e) => {
     );
 });
 
-// Hex Writer live update
+ // Hex Writer live update
 if (hexWriterInput && hexWriterContent) {
   const encoder = new TextEncoder();
 
   const updateHexWriter = () => {
     const text = hexWriterInput.value || "";
     const bytes = encoder.encode(text);
+    // Hex writer uses plain text formatting without HTML highlighting
     hexWriterContent.textContent = formatHexView(bytes);
   };
 
@@ -93,10 +94,11 @@ function renderRawText(bytes) {
 }
 
 function renderHex(bytes) {
-  hexContent.textContent = formatHexView(bytes);
+  const highlights = findDateOffsets(bytes);
+  hexContent.innerHTML = formatHexView(bytes, highlights, true);
 }
 
-function formatHexView(bytes) {
+function formatHexView(bytes, highlightOffsets = null, asHtml = false) {
   const rows = [];
   const width = 16;
 
@@ -109,18 +111,46 @@ function formatHexView(bytes) {
 
     for (let j = 0; j < width; j++) {
       const b = slice[j];
+      const globalIndex = i + j;
+
       if (b === undefined) {
-        hexCols.push("  ");
-        asciiCols.push(" ");
+        if (asHtml) {
+          hexCols.push("&nbsp;&nbsp;");
+          asciiCols.push("&nbsp;");
+        } else {
+          hexCols.push("  ");
+          asciiCols.push(" ");
+        }
         continue;
       }
-      hexCols.push(b.toString(16).padStart(2, "0"));
-      asciiCols.push(isPrintable(b) ? String.fromCharCode(b) : ".");
+
+      let hex = b.toString(16).padStart(2, "0");
+      const asciiChar = isPrintable(b) ? String.fromCharCode(b) : ".";
+
+      if (asHtml) {
+        if (highlightOffsets && highlightOffsets.has(globalIndex)) {
+          hex = `<span class="highlight-text">${hex}</span>`;
+        } else {
+          hex = escapeHtml(hex);
+        }
+        hexCols.push(hex);
+        asciiCols.push(escapeHtml(asciiChar));
+      } else {
+        hexCols.push(hex);
+        asciiCols.push(asciiChar);
+      }
     }
 
-    rows.push(
-      `${offset}  ${hexCols.join(" ")}  │${asciiCols.join("")}│`
-    );
+    if (asHtml) {
+      const offsetHtml = escapeHtml(offset);
+      rows.push(
+        `${offsetHtml}&nbsp;&nbsp;${hexCols.join(" ")}&nbsp;&nbsp;│${asciiCols.join("")}│`
+      );
+    } else {
+      rows.push(
+        `${offset}  ${hexCols.join(" ")}  │${asciiCols.join("")}│`
+      );
+    }
   }
 
   return rows.join("\n");
@@ -235,4 +265,143 @@ function tryPrettyJson(str) {
   } catch {
     return null;
   }
+}
+
+/**
+ * Escape text for safe HTML insertion.
+ */
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+/**
+ * Heuristically find byte offsets that are likely month (11) or year (1) fields.
+ * Looks for integer encodings near date-related words and for textual date patterns.
+ */
+function findDateOffsets(bytes) {
+  const highlights = new Set();
+  if (!bytes || !bytes.length) return highlights;
+
+  const text = safeDecode(bytes);
+  const lowerText = text.toLowerCase();
+
+  const keywords = ["month", "months", "mon", "year", "years", "yr", "date", "day"];
+  const candidateValues = [
+    { value: 11, label: "month" },
+    { value: 1, label: "year" },
+  ];
+
+  const hasNearbyKeyword = (byteIndex, length) => {
+    const charIndex = byteIndex; // assume mostly 1:1 mapping for ASCII-ish saves
+    const window = 64;
+    const start = Math.max(0, charIndex - window);
+    const end = Math.min(lowerText.length, charIndex + length + window);
+    const context = lowerText.slice(start, end);
+    return keywords.some((k) => context.includes(k));
+  };
+
+  const addPatternOffsets = (idx, len) => {
+    for (let k = 0; k < len; k++) {
+      highlights.add(idx + k);
+    }
+  };
+
+  // Scan for binary integer patterns near date-related words
+  for (let i = 0; i < bytes.length; i++) {
+    for (const { value } of candidateValues) {
+      // single-byte value
+      if (bytes[i] === value && hasNearbyKeyword(i, 1)) {
+        addPatternOffsets(i, 1);
+      }
+
+      // 16-bit little-endian
+      if (
+        i + 1 < bytes.length &&
+        bytes[i] === value &&
+        bytes[i + 1] === 0x00 &&
+        hasNearbyKeyword(i, 2)
+      ) {
+        addPatternOffsets(i, 2);
+      }
+
+      // 32-bit little-endian
+      if (
+        i + 3 < bytes.length &&
+        bytes[i] === value &&
+        bytes[i + 1] === 0x00 &&
+        bytes[i + 2] === 0x00 &&
+        bytes[i + 3] === 0x00 &&
+        hasNearbyKeyword(i, 4)
+      ) {
+        addPatternOffsets(i, 4);
+      }
+    }
+  }
+
+  // Regexes for textual date patterns
+  const dateRegexes = [
+    // yyyy-mm-dd, yyyy/mm/dd, yyyy.mm.dd
+    /(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/g,
+    // dd-mm-yyyy, dd/mm/yyyy, dd.mm.yyyy
+    /(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{2,4})/g,
+  ];
+
+  const markGroupDigits = (match, groupIndex) => {
+    const full = match[0];
+    const group = match[groupIndex];
+    if (!group) return;
+    const startInFull = full.indexOf(group);
+    if (startInFull === -1) return;
+
+    const start = match.index + startInFull;
+    for (let i = 0; i < group.length; i++) {
+      const ch = group[i];
+      if (!/\d/.test(ch)) continue;
+      const charIndex = start + i;
+      if (charIndex >= 0 && charIndex < bytes.length) {
+        highlights.add(charIndex);
+      }
+    }
+  };
+
+  for (const rx of dateRegexes) {
+    let m;
+    while ((m = rx.exec(text)) !== null) {
+      if (m.length < 4) continue;
+
+      if (rx === dateRegexes[0]) {
+        // yyyy-mm-dd
+        const yearStr = m[1];
+        const monthStr = m[2];
+        const yearVal = parseInt(yearStr, 10);
+        const monthVal = parseInt(monthStr, 10);
+
+        if (monthVal === 11) {
+          markGroupDigits(m, 2);
+        }
+        if (yearVal === 1) {
+          markGroupDigits(m, 1);
+        }
+      } else {
+        // dd-mm-yyyy
+        const monthStr = m[2];
+        const yearStr = m[3];
+        const monthVal = parseInt(monthStr, 10);
+        const yearVal = parseInt(yearStr, 10);
+
+        if (monthVal === 11) {
+          markGroupDigits(m, 2);
+        }
+        if (yearVal === 1) {
+          markGroupDigits(m, 3);
+        }
+      }
+    }
+  }
+
+  return highlights;
 }
