@@ -7,6 +7,8 @@ const overviewContent = document.getElementById("overviewContent");
 const textContent = document.getElementById("textContent");
 const hexContent = document.getElementById("hexContent");
 const decodedContent = document.getElementById("decodedContent");
+const hexWriterInput = document.getElementById("hexWriterInput");
+const hexWriterContent = document.getElementById("hexWriterContent");
 
 const tabs = document.getElementById("tabs");
 
@@ -40,6 +42,21 @@ tabs.addEventListener("click", (e) => {
       panel.classList.toggle("active", panel.id === tabName)
     );
 });
+
+// Hex Writer live update
+if (hexWriterInput && hexWriterContent) {
+  const encoder = new TextEncoder();
+
+  const updateHexWriter = () => {
+    const text = hexWriterInput.value || "";
+    const bytes = encoder.encode(text);
+    hexWriterContent.textContent = formatHexView(bytes);
+  };
+
+  hexWriterInput.addEventListener("input", updateHexWriter);
+  // initial empty state
+  hexWriterContent.textContent = "";
+}
 
 function renderOverview(bytes, file) {
   const len = bytes.length;
@@ -76,6 +93,10 @@ function renderRawText(bytes) {
 }
 
 function renderHex(bytes) {
+  hexContent.textContent = formatHexView(bytes);
+}
+
+function formatHexView(bytes) {
   const rows = [];
   const width = 16;
 
@@ -102,7 +123,7 @@ function renderHex(bytes) {
     );
   }
 
-  hexContent.textContent = rows.join("\n");
+  return rows.join("\n");
 }
 
 function renderDecoded(bytes) {

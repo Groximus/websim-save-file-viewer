@@ -152,6 +152,28 @@ body {
   overflow: auto;
 }
 
+#hex-writer.panel.active {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.hex-writer-input {
+  resize: none;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg-alt);
+  color: var(--text);
+  padding: 6px 8px;
+  font-size: 11px;
+  min-height: 70px;
+  max-height: 40%;
+}
+
+.hex-writer-input::placeholder {
+  color: var(--muted);
+}
+
 .highlight-text {
   color: var(--accent);
 }

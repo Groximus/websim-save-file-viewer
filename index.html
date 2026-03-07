@@ -28,6 +28,7 @@
         <button data-tab="overview" class="tab active">Overview</button>
         <button data-tab="text" class="tab">Raw Text</button>
         <button data-tab="hex" class="tab">Hex View</button>
+        <button data-tab="hex-writer" class="tab">Hex Writer</button>
         <button data-tab="decoded" class="tab">Decoded</button>
       </nav>
 
@@ -41,6 +42,15 @@
 
       <section id="hex" class="panel">
         <pre id="hexContent" class="mono scroll"></pre>
+      </section>
+
+      <section id="hex-writer" class="panel">
+        <textarea
+          id="hexWriterInput"
+          class="mono hex-writer-input"
+          placeholder="Type text here to see its hex representation..."
+        ></textarea>
+        <pre id="hexWriterContent" class="mono scroll"></pre>
       </section>
 
       <section id="decoded" class="panel">
