@@ -9,8 +9,11 @@ const hexContent = document.getElementById("hexContent");
 const decodedContent = document.getElementById("decodedContent");
 const hexWriterInput = document.getElementById("hexWriterInput");
 const hexWriterContent = document.getElementById("hexWriterContent");
+const findHighlightsBtn = document.getElementById("findHighlightsBtn");
 
 const tabs = document.getElementById("tabs");
+
+let currentBytes = null;
 
 fileInput.addEventListener("change", async (e) => {
   const file = e.target.files?.[0];
@@ -20,6 +23,7 @@ fileInput.addEventListener("change", async (e) => {
 
   const arrayBuffer = await file.arrayBuffer();
   const bytes = new Uint8Array(arrayBuffer);
+  currentBytes = bytes;
 
   renderOverview(bytes, file);
   renderRawText(bytes);
@@ -42,6 +46,14 @@ tabs.addEventListener("click", (e) => {
       panel.classList.toggle("active", panel.id === tabName)
     );
 });
+
+if (findHighlightsBtn) {
+  findHighlightsBtn.addEventListener("click", () => {
+    if (!currentBytes) return;
+    const highlights = findDateOffsets(currentBytes);
+    renderHex(currentBytes, highlights);
+  });
+}
 
  // Hex Writer live update
 if (hexWriterInput && hexWriterContent) {
@@ -93,9 +105,9 @@ function renderRawText(bytes) {
   textContent.textContent = text || "<no readable UTF‑8 text>";
 }
 
-function renderHex(bytes) {
-  const highlights = findDateOffsets(bytes);
-  hexContent.innerHTML = formatHexView(bytes, highlights, true);
+function renderHex(bytes, highlights = null) {
+  const effectiveHighlights = highlights || new Set();
+  hexContent.innerHTML = formatHexView(bytes, effectiveHighlights, true);
 }
 
 function formatHexView(bytes, highlightOffsets = null, asHtml = false) {

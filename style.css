@@ -174,8 +174,30 @@ body {
   color: var(--muted);
 }
 
+.hex-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.small-button {
+  border: 1px solid var(--border);
+  background: var(--bg-alt);
+  color: var(--text);
+  font-size: 11px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.small-button:active {
+  transform: translateY(1px);
+}
+
 .highlight-text {
-  color: var(--accent);
+  color: var(--danger);
 }
 
 .error {
