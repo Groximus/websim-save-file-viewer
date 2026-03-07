@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Save File Viewer</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="stylesheet" href="style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "pako": "https://esm.sh/pako@2.1.0"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="app">
+    <header class="top-bar">
+      <label class="file-button">
+        <input type="file" id="fileInput" accept=".save,.bin,.dat,*/*" />
+        <span>Open .save file</span>
+      </label>
+      <div id="fileMeta" class="file-meta"></div>
+    </header>
+
+    <main class="viewer">
+      <nav class="tabs" id="tabs">
+        <button data-tab="overview" class="tab active">Overview</button>
+        <button data-tab="text" class="tab">Raw Text</button>
+        <button data-tab="hex" class="tab">Hex View</button>
+        <button data-tab="decoded" class="tab">Decoded</button>
+      </nav>
+
+      <section id="overview" class="panel active">
+        <pre id="overviewContent" class="mono"></pre>
+      </section>
+
+      <section id="text" class="panel">
+        <pre id="textContent" class="mono scroll"></pre>
+      </section>
+
+      <section id="hex" class="panel">
+        <pre id="hexContent" class="mono scroll"></pre>
+      </section>
+
+      <section id="decoded" class="panel">
+        <pre id="decodedContent" class="mono scroll"></pre>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="main.js"></script>
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js/v8c78df7c7c0f484497ecbca7046644da1771523124516" integrity="sha512-8DS7rgIrAmghBFwoOTujcf6D9rXvH8xm8JQ1Ja01h9QX8EzXldiszufYa4IFfKdLUKTTrnSFXLDkUEOTrZQ8Qg==" data-cf-beacon='{"version":"2024.11.0","token":"4c6229722a6346bc8eb5cb0e5eae5d41","server_timing":{"name":{"cfCacheStatus":true,"cfEdge":true,"cfExtPri":true,"cfL4":true,"cfOrigin":true,"cfSpeedBrain":true},"location_startswith":null}}' crossorigin="anonymous"></script>
+</body>
+</html>
