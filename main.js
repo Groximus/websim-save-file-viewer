@@ -10,6 +10,7 @@ const decodedContent = document.getElementById("decodedContent");
 const hexWriterInput = document.getElementById("hexWriterInput");
 const hexWriterContent = document.getElementById("hexWriterContent");
 const findHighlightsBtn = document.getElementById("findHighlightsBtn");
+const gotoHighlightBtn = document.getElementById("gotoHighlightBtn");
 
 const tabs = document.getElementById("tabs");
 
@@ -47,11 +48,27 @@ tabs.addEventListener("click", (e) => {
     );
 });
 
+let lastHighlightIndex = -1;
+
 if (findHighlightsBtn) {
   findHighlightsBtn.addEventListener("click", () => {
     if (!currentBytes) return;
     const highlights = findDateOffsets(currentBytes);
     renderHex(currentBytes, highlights);
+    lastHighlightIndex = -1; // reset navigation when we recalculate highlights
+  });
+}
+
+if (gotoHighlightBtn) {
+  gotoHighlightBtn.addEventListener("click", () => {
+    const container = hexContent;
+    if (!container) return;
+    const nodes = container.querySelectorAll(".highlight-text");
+    if (!nodes.length) return;
+
+    lastHighlightIndex = (lastHighlightIndex + 1) % nodes.length;
+    const node = nodes[lastHighlightIndex];
+    node.scrollIntoView({ block: "center", inline: "nearest", behavior: "smooth" });
   });
 }
 
